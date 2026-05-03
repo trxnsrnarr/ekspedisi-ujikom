@@ -434,13 +434,15 @@ public function daftarPenjemputanSaya()
         
     $paketList = Shipment::where('pickup_by_courier_id', $courierId)
         ->where('payment_status', 'paid')
+        ->where('status', '!=', 'cancelled')  // TAMBAHKAN INI - Exclude cancelled
+        ->where('status', '!=', 'cancel_request')  // TAMBAHKAN INI - Exclude cancel_request
         ->get()
         ->filter(function ($paket) {
             $pickedUpCount = \App\Models\ShipmentTracking::where('shipment_id', $paket->id)
                 ->where('status', 'picked_up')
                 ->count();
 
-            return $pickedUpCount < 3; // ❗ hanya tampil kalau belum 3x
+            return $pickedUpCount < 3;
         });
     
     // Load tracking terakhir untuk setiap paket
@@ -455,21 +457,25 @@ public function daftarPenjemputanSaya()
     }
     
     // Hitung stat untuk badge di sidebar
-$myPickupsCount = Shipment::where('pickup_by_courier_id', $courierId)
-    ->where('payment_status', 'paid')
-    ->get()
-    ->filter(function ($paket) {
-        $pickedUpCount = ShipmentTracking::where('shipment_id', $paket->id)
-            ->where('status', 'picked_up')
-            ->count();
+    $myPickupsCount = Shipment::where('pickup_by_courier_id', $courierId)
+        ->where('payment_status', 'paid')
+        ->where('status', '!=', 'cancelled')  // TAMBAHKAN INI
+        ->where('status', '!=', 'cancel_request')  // TAMBAHKAN INI
+        ->get()
+        ->filter(function ($paket) {
+            $pickedUpCount = ShipmentTracking::where('shipment_id', $paket->id)
+                ->where('status', 'picked_up')
+                ->count();
 
-        return $pickedUpCount < 3;
-    })
-    ->count();
+            return $pickedUpCount < 3;
+        })
+        ->count();
     
     $myDeliveriesCount = Shipment::where('courier_id', $courierId)
         ->where('payment_status', 'paid')
         ->whereIn('status', ['picked_up', 'in_transit', 'out_for_delivery', 'arrived_at_branch'])
+        ->where('status', '!=', 'cancelled')  // TAMBAHKAN INI
+        ->where('status', '!=', 'cancel_request')  // TAMBAHKAN INI
         ->count();
     
     $stats = [
